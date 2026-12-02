@@ -115,8 +115,21 @@ jobs:
             export CC="$(command -v gcc)"
             export CXX="$(command -v g++)"
             export CXXFLAGS="-fpermissive"
-            export RUSTFLAGS="-C linker=$(command -v gcc)"
+            # gcc-toolset's -print-prog-name=ld.lld points into its own prefix where
+            # ld.lld does not exist; prefer the dnf-installed lld when present.
+            if lld_path="$(command -v ld.lld)"; then export LLD="$lld_path"; fi
             export LD_LIBRARY_PATH="$(dirname "$(gcc -print-file-name=libstdc++.so)"):${LD_LIBRARY_PATH:-}"
+
+            # script/bundle-linux rejects RUSTFLAGS/CARGO_ENCODED_RUSTFLAGS because they
+            # would override the rustflags the bundle script passes itself. Cargo merges
+            # rustflags arrays across config files, so put the linker driver pinning in
+            # $CARGO_HOME/config.toml instead; it applies to every gnu-linux target
+            # including host build scripts and proc macros.
+            mkdir -p "$CARGO_HOME"
+            {
+              echo "[target.'cfg(all(target_os = \"linux\", target_env = \"gnu\"))']"
+              echo "rustflags = [\"-C\", \"linker=$(command -v gcc)\"]"
+            } > "$CARGO_HOME/config.toml"
 
             # SME runtime: gcc-toolset-14 ships no libgcc of its own (it links
             # against the system GCC 8.5 libgcc), so the ARM SME ACLE runtime
@@ -135,7 +148,10 @@ jobs:
             }
             EOF
               gcc -c -march=armv9-a+sme -o /workspace/sme_runtime.o /workspace/sme_runtime.c
-              export RUSTFLAGS="$RUSTFLAGS -C link-arg=/workspace/sme_runtime.o"
+              {
+                echo "[target.aarch64-unknown-linux-gnu]"
+                echo "rustflags = [\"-C\", \"link-arg=/workspace/sme_runtime.o\"]"
+              } >> "$CARGO_HOME/config.toml"
             fi
             # manylinux_2_28 has no musl toolchain (EPEL 8 lacks musl-gcc), so build
             # remote_server for the same glibc target instead of static musl.
