@@ -214,14 +214,12 @@ find_libs() {
         cut -d' ' -f3 |\
         grep -v '\<\(libc.so\|libgcc_s.so\|libm.so\|libmvec.so\|libpthread.so\|libdl.so\|libasound.so\|librt.so\|libutil.so\|libnsl.so\|libanl.so\|libBrokenLocale.so\|libnss_\|libthread_db\)' |\
         grep -v '\<\(libglib-2.0.so\|libgobject-2.0.so\|libgio-2.0.so\|libgmodule-2.0.so\|libpcre.so\|libpcre2-8.so\|libmount.so\|libblkid.so\|libselinux.so\|libffi.so\|libresolv.so\|libz.so\)'
-    # The editor dlopens libwayland-client at runtime, so ldd does not list it.
-    # Bundle the build container's copy: running a binary built against newer
-    # wayland headers with a much older system libwayland (e.g. wayland 1.22
-    # build against Ubuntu 20.04/Kylin's 1.18) can crash on connect.
-    ldconfig -p 2>/dev/null | awk '/libwayland-client\.so\.0/ {print $NF; exit}'
-    # The bundled libwayland-client links libffi.so.6, which ldd of zed-editor
-    # does not list and the exclusion above filters out; systems without it
-    # (e.g. Kylin) then fail to dlopen libwayland-client entirely.
+    # Do NOT bundle libwayland-client: the editor dlopens it at runtime, and a
+    # newer bundled copy breaks host libraries that were built against the
+    # system wayland (e.g. Mali's Vulkan ICD needs wl_proxy_unref, which
+    # wayland >= 1.21 no longer exports). The system's libwayland-client
+    # satisfies every symbol wayland-backend requires.
+    # libffi.so.6 is still bundled since some libwayland-client builds need it.
     ldconfig -p 2>/dev/null | awk '/libffi\.so\.6/ {print $NF; exit}'
 }
 
