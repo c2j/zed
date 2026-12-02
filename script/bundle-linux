@@ -219,6 +219,10 @@ find_libs() {
     # wayland headers with a much older system libwayland (e.g. wayland 1.22
     # build against Ubuntu 20.04/Kylin's 1.18) can crash on connect.
     ldconfig -p 2>/dev/null | awk '/libwayland-client\.so\.0/ {print $NF; exit}'
+    # The bundled libwayland-client links libffi.so.6, which ldd of zed-editor
+    # does not list and the exclusion above filters out; systems without it
+    # (e.g. Kylin) then fail to dlopen libwayland-client entirely.
+    ldconfig -p 2>/dev/null | awk '/libffi\.so\.6/ {print $NF; exit}'
 }
 
 mkdir -p "${zed_dir}/lib"
