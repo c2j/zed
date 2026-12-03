@@ -14,4 +14,30 @@
     "light": "One Light",
     "dark": "One Dark",
   },
+  // Offline deployment: disable all features that require internet access.
+  // See OFFLINE_DEPLOYMENT.md for details.
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+  "auto_update": false,
+  "disable_ai": true,
+  "auto_install_extensions": {
+    "html": false,
+  },
+  "suggest_extensions": false,
+  "title_bar": {
+    "show_onboarding_banner": false,
+    "show_sign_in": false,
+    "show_user_picture": false,
+    "show_user_menu": false,
+  },
+  "collaboration_panel": {
+    "button": false,
+  },
+  "git": {
+    "auto_fetch": {
+      "enabled": false,
+    },
+  },
 }
